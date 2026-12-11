@@ -1,0 +1,26 @@
+# A batch/v1 Job: what a Job runs as on Kubernetes, and a Manifest of the
+# kind (pkg/framework/batch runs its contract and has its log source).
+group: batch
+kind: Job
+resource: jobs
+podTemplates:
+  - {path: spec.template, container: {index: 0}}
+status:
+  # Only Complete ends a Job well: its counts say Succeeded for an indexed
+  # Job whose other index is still in backoff.
+  successWhen: [{type: Complete}]
+  failureWhen: [{type: Failed}]
+  # Complete means every pod exited 0; a Job past its own
+  # activeDeadlineSeconds fails with reason DeadlineExceeded.
+  succeededExitCode: 0
+  failureCodes: {DeadlineExceeded: DEADLINE_EXCEEDED}
+  active: [status.active]
+  startTime: status.startTime
+  endTime: status.completionTime
+  # The Job controller retries a failed pod but waits forever on an image
+  # that does not pull: the pods' diagnosis ends the job.
+  podsDecide: true
+  workloadContainer: {index: 0}
+logs:
+  # A Job tried again runs in a new pod: the newest one's log is the job's.
+  - {source: batch-newest-pod}

@@ -1,0 +1,22 @@
+{
+  "_about": "When a call's run saved all it had to (ZenthrosJob.ResultsSaved): the hub ends it Succeeded should its machine be lost, and the SDK's result() returns its value without waiting for the job's end (RemoteCall._saved). Both read this table (api/v1/facts_test.go, sdk/python/tests/test_early_result.py). generation is the job's lease generation; uris the results its call writes.",
+  "cases": [
+    {"name": "its one result, done, in the run in force", "generation": 2, "uris": ["s3://b/r/result.pkl"],
+     "results": [{"uri": "s3://b/r/result.pkl", "generation": 2, "done": true}], "saved": true},
+    {"name": "files left in its outputs folder", "generation": 2, "uris": ["s3://b/r/result.pkl"],
+     "results": [{"uri": "s3://b/r/result.pkl", "generation": 2}], "saved": false},
+    {"name": "a result of the run before", "generation": 2, "uris": ["s3://b/r/result.pkl"],
+     "results": [{"uri": "s3://b/r/result.pkl", "generation": 1, "done": true}], "saved": false},
+    {"name": "a map's results, all", "generation": 1, "uris": ["s3://b/m/results/0.pkl", "s3://b/m/results/1.pkl"],
+     "results": [{"uri": "s3://b/m/results/0.pkl", "generation": 1, "done": true},
+                 {"uri": "s3://b/m/results/1.pkl", "generation": 1, "done": true}], "saved": true},
+    {"name": "a map's results, one of two", "generation": 1, "uris": ["s3://b/m/results/0.pkl", "s3://b/m/results/1.pkl"],
+     "results": [{"uri": "s3://b/m/results/0.pkl", "generation": 1, "done": true}], "saved": false},
+    {"name": "one result twice is one", "generation": 1, "uris": ["s3://b/m/results/0.pkl", "s3://b/m/results/1.pkl"],
+     "results": [{"uri": "s3://b/m/results/0.pkl", "generation": 1, "done": true},
+                 {"uri": "s3://b/m/results/0.pkl", "generation": 1, "done": true}], "saved": false},
+    {"name": "no run in force", "generation": 0, "uris": ["s3://b/r/result.pkl"],
+     "results": [{"uri": "s3://b/r/result.pkl", "done": true}], "saved": false},
+    {"name": "nothing reported", "generation": 1, "uris": ["s3://b/r/result.pkl"], "results": [], "saved": false}
+  ]
+}

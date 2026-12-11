@@ -1,0 +1,215 @@
+{
+  "_about": "One job's wire bytes, shared by pkg/jobcli (Go) and sdk/python/tests/test_job_protocol.py. Both must send exactly these bodies.",
+  "runner_packages": {
+    "_about": "What a function's runner needs on a machine's own Python, by its minor: pkg/pyenv's RunnerPackages (the toolchain of a VM, of a container and of a cluster's pod, and the folder an agent prepares for a container job) and the SDK's (remote/call.py runner_packages, the image of a This computer). One the machine lacks starts every call twice, the second time in a venv of the runner's own.",
+    "3.11": ["cloudpickle", "boto3", "backports.zstd"],
+    "3.12": ["cloudpickle", "boto3", "backports.zstd"],
+    "3.13": ["cloudpickle", "boto3", "backports.zstd"],
+    "3.14": ["cloudpickle", "boto3"]
+  },
+  "env": {
+    "ZENTHROS_JOB_ID": "0f5c-uid",
+    "ZENTHROS_GENERATION": "3",
+    "ZENTHROS_REPORT_TOKEN": "tok-abc",
+    "ZENTHROS_PRODUCER_ID": "m1",
+    "ZENTHROS_CHECKPOINT_PREFIX": "file:///var/lib/zenthros/ckpt",
+    "ZENTHROS_CHECKPOINT_CURSORS": "{\"train\": {\"seq\": 1, \"uri\": \"file:///var/lib/zenthros/ckpt/jobs/0f5c-uid/gen/2/train/1\", \"sha256\": \"\", \"complete\": false}}"
+  },
+  "job_env": {
+    "_about": "Every variable Zenthros or the job's author puts in a job's environment, by who sets it. controller: every job's spec, on the control plane (pkg/jobspec, pkg/backend). task: a distributed task or a spawned child (pkg/distribution, pkg/controller). child: a spawned child (pkg/controller). agent: the agent on the machine, at submit (agent). user: the job's author, optional. sdk: the SDK, for the children it spawns. runner: the SDK's runner on the machine, for the function it runs and what that starts. call: the SDK, in the spec of each call it makes, for what runs it on the machine (the agent, a cluster's pod, the runner). Each Go setter puts exactly its keys; the SDK and the job CLI read none outside this list.",
+    "ZENTHROS_GENERATION": "controller",
+    "ZENTHROS_CHECKPOINT_PREFIX": "controller",
+    "ZENTHROS_CHECKPOINT_URI": "controller",
+    "ZENTHROS_CHECKPOINT_PHASE": "controller",
+    "ZENTHROS_CHECKPOINT_SEQ": "controller",
+    "ZENTHROS_CHECKPOINT_SHA256": "controller",
+    "ZENTHROS_CHECKPOINT_COMPLETE": "controller",
+    "ZENTHROS_CHECKPOINT_CURSORS": "controller",
+    "ZENTHROS_UPSTREAM_RESULTS": "controller",
+    "ZENTHROS_DATA_INPUT": "controller",
+    "ZENTHROS_DATA_OUTPUT": "controller",
+    "ZENTHROS_DATA_OUTPUT_URI": "controller",
+    "ZENTHROS_STORE_EXPIRES": "controller",
+    "TASK_INDEX": "task",
+    "TASK_COUNT": "task",
+    "ZENTHROS_PARENT_JOB_ID": "child",
+    "ZENTHROS_CHILD_GROUP": "child",
+    "ZENTHROS_JOB_ID": "agent",
+    "ZENTHROS_REPORT_TOKEN": "agent",
+    "ZENTHROS_REPORT_ENDPOINT": "agent",
+    "ZENTHROS_PREEMPT_FILE": "agent",
+    "ZENTHROS_ATTEMPT": "agent",
+    "ZENTHROS_AGENT_BIN": "agent",
+    "ZENTHROS_CACHE_DIR": "agent",
+    "ZENTHROS_SECRETS_DIR": "agent",
+    "ZENTHROS_ENV_CACHE": "agent",
+    "ZENTHROS_RUNNER_SITE": "agent",
+    "ZENTHROS_PRODUCER_ID": "user",
+    "ZENTHROS_CHECKPOINT_LOCAL_ROOT": "user",
+    "ZENTHROS_JOB_STATE_DIR": "user",
+    "ZENTHROS_MAP_ITEMS": "sdk",
+    "ZENTHROS_CALL_MARK": "runner",
+    "ZENTHROS_RUNNER_PACKAGES": "call",
+    "ZENTHROS_RUNNER_PYTHON": "call"
+  },
+  "retry": {
+    "_about": "Seconds a call to the agent waits before each new try on a transient answer. Ten tries 2 s apart, then five 5.4 s apart: the fifteenth leaves 45 s after the first, a job's grace.",
+    "waits_seconds": [2, 2, 2, 2, 2, 2, 2, 2, 2, 5.4, 5.4, 5.4, 5.4, 5.4],
+    "total_seconds": 45,
+    "_about_statuses": "Answers a call to the agent tries again: a timeout, a rate limit and any 5xx but a 501 (a 507 SPOOL_FULL is the spool waiting on the controller's acks, not a refusal), and a connection closed with no answer (the agent restarting). Every other answer is the controller's, raised at once. Every route may be sent again: a report and a commit by their seq, a spawn by its name.",
+    "retried_statuses": [408, 429, 500, 502, 503, 504, 507],
+    "final_statuses": [400, 401, 404, 409, 413, 422]
+  },
+  "hub_away_retry": {
+    "_about": "Seconds a request to zenthros-api waits before each new try while the hub restarts (Retry-After when the answer says more): a new controller taking its lease, a gateway or API pod going or starting. About 2 min in all. Any request waits out a connection refused, which sent nothing; one safe to send twice (a GET, PUT or DELETE, a submit by its nonce) also a connection cut and one of statuses. Never a 501 (how the hub is set up).",
+    "waits_seconds": [0.5, 1, 1.5, 2, 3, 5, 5, 10, 10, 15, 15, 15, 15, 15, 15],
+    "total_seconds": 128,
+    "statuses": [502, 503, 504]
+  },
+  "refusals": {
+    "_about": "What each refusal of zenthros-api means to its clients, by what it is (the means of pkg/api's testdata/wire/refusals.json): its status, the Status reason that tells it from another refusal of that status, and whether it is final (raised at once, never sent again) or transient (asked again: hub_away_retry). A refusal travels as its status and reason, never as words. pkg/api TestThe404sTheAPIAnswers holds what the API writes to it, with fault.TransientHTTP calling the final ones final; sdk/python/tests/test_api_refusals.py holds the SDK's HTTP client to it.",
+    "job-absent": {"status": 404, "reason": "NotFound", "final": true},
+    "not-found": {"status": 404, "final": true},
+    "log-gone": {"status": 410, "reason": "Gone", "final": true},
+    "machine-away": {"status": 409, "reason": "Conflict", "final": true},
+    "too-large": {"status": 413, "reason": "RequestEntityTooLarge", "final": true},
+    "workspace-full": {"status": 409, "reason": "WorkspaceFull", "final": true},
+    "code-absent": {"status": 404, "reason": "NotFound", "final": true},
+    "other-wire": {"status": 426, "reason": "UpgradeRequired", "final": true},
+    "hub-away": {"status": 503, "reason": "ServiceUnavailable", "final": false},
+    "name-taken": {"status": 409, "reason": "AlreadyExists", "final": true},
+    "another-incarnation": {"status": 409, "reason": "Conflict", "final": true},
+    "not-allowed": {"status": 403, "reason": "Forbidden", "final": true}
+  },
+  "wall_end": {
+    "_about": "How a job that stayed past its time limit ends, as the controller writes it and the agent writes it in local mode before it stops the job (api/v1 ZenthrosJob.WallEnd, held by its TestWallEndIsTheSharedTable). The SDK reads this end from the agent and never writes its own; its fake agent answers from here.",
+    "job": {"activeDeadlineSeconds": 5, "phase": "Failed", "reason": "DEADLINE_EXCEEDED", "detail": "job active longer than 5s"},
+    "service": {"stopAfterSeconds": 60, "phase": "Cancelled", "reason": "STOP_AFTER", "detail": "Service stopped after serving 60s (stopAfterSeconds)"}
+  },
+  "authorization": "Bearer tok-abc",
+  "checkpoint": {
+    "path": "/v1/checkpoints",
+    "phase": "train",
+    "state": {
+      "step": 2,
+      "note": "a \"quoted\" é"
+    },
+    "blob": "{\"kind\":\"Checkpoint\",\"state\":{\"note\":\"a \\\"quoted\\\" \\u00e9\",\"step\":2}}",
+    "body": {
+      "job_id": "0f5c-uid",
+      "generation": 3,
+      "phase": "train",
+      "seq": 2,
+      "uri": "file:///var/lib/zenthros/ckpt/jobs/0f5c-uid/gen/3/train/2",
+      "sha256": "54fcfb4e60b635759e08c6efb7b3baa0757d3070140da0beb4d1dc3738b68ac3",
+      "complete": false
+    }
+  },
+  "report": {
+    "path": "/v1/reports",
+    "report_id": "7d1e0c7a-0000-4000-8000-000000000001",
+    "produced_at": "2026-01-02T03:04:05Z",
+    "set": [
+      "loss=0.25",
+      "epoch=3",
+      "note=hello world",
+      "tags=[\"a\",\"b\"]"
+    ],
+    "payload": {
+      "loss": 0.25,
+      "epoch": 3,
+      "note": "hello world",
+      "tags": [
+        "a",
+        "b"
+      ]
+    },
+    "final": true,
+    "body": {
+      "apiVersion": "zenthros.ai/v1",
+      "kind": "ExecutionReport",
+      "job_id": "0f5c-uid",
+      "producer_id": "m1",
+      "report_id": "7d1e0c7a-0000-4000-8000-000000000001",
+      "produced_at": "2026-01-02T03:04:05Z",
+      "payload": {
+        "loss": 0.25,
+        "epoch": 3,
+        "note": "hello world",
+        "tags": [
+          "a",
+          "b"
+        ]
+      },
+      "artifacts": [],
+      "final": true
+    }
+  },
+  "spawn": {
+    "path": "/v1/children",
+    "args": [
+      "--name",
+      "shards",
+      "--count",
+      "4",
+      "--env",
+      "MODE=fast",
+      "--env",
+      "NOTE=two words",
+      "--cmd",
+      "python3",
+      "work.py",
+      "--in",
+      "s3://b/in"
+    ],
+    "body": {
+      "job_id": "0f5c-uid",
+      "generation": 3,
+      "group": "shards",
+      "count": 4,
+      "command": [
+        "python3",
+        "work.py",
+        "--in",
+        "s3://b/in"
+      ],
+      "env": {
+        "MODE": "fast",
+        "NOTE": "two words"
+      }
+    },
+    "same_body": {
+      "job_id": "0f5c-uid",
+      "generation": 3,
+      "group": "again",
+      "count": 2,
+      "same": true
+    },
+    "list_body": {
+      "job_id": "0f5c-uid",
+      "generation": 3,
+      "group": "shards",
+      "count": 0,
+      "list": true
+    },
+    "reply": {
+      "accepted": true,
+      "children": [
+        {
+          "group": "shards",
+          "index": 0,
+          "name": "train-shards-0",
+          "phase": "Succeeded",
+          "message": "exited 0"
+        },
+        {
+          "group": "shards",
+          "index": 1,
+          "name": "train-shards-1",
+          "phase": "Failed",
+          "message": "process exited with status 3: shard 1: bad row 17\nsecond line"
+        }
+      ]
+    }
+  }
+}

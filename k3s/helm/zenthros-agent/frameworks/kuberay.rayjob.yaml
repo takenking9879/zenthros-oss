@@ -1,0 +1,47 @@
+# KubeRay's RayJob: a Ray cluster made for one job, or a job sent to an
+# existing one (pkg/framework/kuberay runs its contract).
+group: ray.io
+kind: RayJob
+resource: rayjobs
+# A RayJob sent to a standing RayCluster names it in its clusterSelector:
+# the job's spec.target.existing must name the same one.
+attach: {path: "spec.clusterSelector[ray.io/cluster]", group: ray.io, kind: RayCluster}
+# Ray's container is the first of each pod (KubeRay's convention). The
+# driver runs on the head; the submitter pod, when the object writes one,
+# gets the job's labels and env too.
+podTemplates:
+  - {path: spec.rayClusterSpec.headGroupSpec.template, container: {index: 0}}
+  - {path: "spec.rayClusterSpec.workerGroupSpecs[*].template", container: {index: 0}}
+  - {path: spec.submitterPodTemplate, container: {index: 0}}
+status:
+  rules:
+    # The Ray job's own end decides first.
+    - {path: status.jobStatus, succeeded: [SUCCEEDED], failed: [FAILED], cancelled: [STOPPED]}
+    # Then KubeRay's: a cluster that could not be made, a deadline, a suspend.
+    - path: status.jobDeploymentStatus
+      succeeded: [Complete]
+      failed: [Failed, ValidationFailed]
+      cancelled: [Suspending, Suspended]
+      running: [Running]
+    - {path: status.jobStatus, running: [RUNNING]}
+  message: [status.message, status.reason]
+  # The user's program failed; anything else (a deadline, a submitter that
+  # never ran it) is a job that never ran.
+  userFailure:
+    - [{path: status.reason, in: [AppFailed]}]
+    - [{path: status.reason, in: [""]}, {path: status.jobStatus, in: [FAILED]}]
+  startTime: status.startTime
+  endTime: status.endTime
+  # The cluster it made speaks for it (a head pod a quota refused); an
+  # existing cluster's events are its other jobs'.
+  eventsFrom:
+    - {path: status.rayClusterName, when: [{path: spec.rayClusterSpec, set: true}]}
+  # KubeRay waits forever on a head whose image does not pull.
+  podsDecide: true
+  workloadContainer: {index: 0}
+logs:
+  # The submitter's log follows the driver's and outlives a cluster that
+  # shut down after its job; sent over HTTP, or with the submitter gone,
+  # the dashboard's Jobs API has it.
+  - {source: ray-submitter}
+  - {source: ray-jobs-api, params: {dashboard: status.dashboardURL, job: status.jobId}}

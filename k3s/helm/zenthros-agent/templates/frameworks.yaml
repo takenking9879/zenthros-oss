@@ -1,0 +1,17 @@
+# The framework profiles the agent reads a Manifest's object by
+# (pkg/framework): every file of frameworks/, and each of manifest.profiles.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "zenthros-agent.fullname" . }}-frameworks
+  labels:
+    {{- include "zenthros-agent.labels" . | nindent 4 }}
+data:
+  {{- range $path, $_ := .Files.Glob "frameworks/*.yaml" }}
+  {{ base $path }}: |
+    {{- $.Files.Get $path | nindent 4 }}
+  {{- end }}
+  {{- range $name, $profile := .Values.manifest.profiles }}
+  {{ printf "values.%s.yaml" $name }}: |
+    {{- toYaml $profile | nindent 4 }}
+  {{- end }}
