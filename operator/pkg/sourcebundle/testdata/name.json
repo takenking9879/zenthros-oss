@@ -1,0 +1,5 @@
+{
+  "_about": "A code bundle's name from its bytes, their whole SHA-256 (sourcebundle.Name; the SDK's jobs/http.py bundle_name): pkg/sourcebundle and sdk/python/tests/test_http_client.py read it.",
+  "data": "cHJpbnQoJ3plbnRocm9zJykKcHJpbnQoJ3plbnRocm9zJykKcHJpbnQoJ3plbnRocm9zJykK",
+  "name": "zenthros-src-71b92d70ab634f9b5c38d4832950e119e8ee87f700a0968647950584f2f463a6"
+}

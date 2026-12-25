@@ -1,0 +1,2 @@
+# The build step that packs the SDK's core (pyproject.toml [tool.setuptools.cmdclass]).
+include build_core.py

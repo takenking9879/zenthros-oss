@@ -1,0 +1,21 @@
+# Kubeflow's PyTorchJob (pkg/framework/kubeflow runs its contract).
+group: kubeflow.org
+kind: PyTorchJob
+resource: pytorchjobs
+# Every replica (Master, Worker): the training operator wants its
+# container named pytorch.
+podTemplates:
+  - {path: "spec.pytorchReplicaSpecs[*].template", container: {name: pytorch}}
+status:
+  successWhen: [{type: Succeeded}]
+  failureWhen: [{type: Failed}]
+  # Restarting: a replica failed and the operator restarts it within its
+  # policy; the job still runs.
+  runningWhen: [{type: Running}, {type: Restarting}]
+  startTime: status.startTime
+  endTime: status.completionTime
+  # The training operator restarts a failed replica within its policy, but
+  # never gets past an image that does not pull: the pods' diagnosis of why
+  # one cannot start ends the job.
+  podsDecide: true
+  workloadContainer: {name: pytorch}

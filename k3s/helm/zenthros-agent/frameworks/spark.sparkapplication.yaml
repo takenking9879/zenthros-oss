@@ -1,0 +1,21 @@
+# Apache Spark's SparkApplication (spark-kubernetes-operator; pkg/framework/
+# spark runs its contract).
+group: spark.apache.org
+kind: SparkApplication
+resource: sparkapplications
+# Spark's image runs as 185.
+runtimeUID: 185
+# Spark's pod templates are a base it completes: one the object does not
+# write is made, with the container Spark fills. Spark stages local files
+# into its working directory, so the job's code does not move it there.
+podTemplates:
+  - {path: spec.driverSpec.podTemplateSpec, container: {name: spark-kubernetes-driver}, make: true, keepWorkingDir: true}
+  - {path: spec.executorSpec.podTemplateSpec, container: {name: spark-kubernetes-executor}, make: true, keepWorkingDir: true}
+status:
+  # Its state is a history: the adapter reads it.
+  adapter: spark-status
+  podsDecide: true
+  workloadContainer: {name: spark-kubernetes-driver}
+logs:
+  # The driver's, not the executors'.
+  - {source: pods, container: spark-kubernetes-driver}

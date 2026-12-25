@@ -1,0 +1,18 @@
+# KubeRay's RayCluster: a standing cluster that runs until it is cancelled
+# (pkg/framework/kuberay runs its contract).
+group: ray.io
+kind: RayCluster
+resource: rayclusters
+lifecycle: Service
+# Ray's container is the first of each pod (KubeRay's convention).
+podTemplates:
+  - {path: spec.headGroupSpec.template, container: {index: 0}}
+  - {path: "spec.workerGroupSpecs[*].template", container: {index: 0}}
+status:
+  rules:
+    - {path: status.state, running: [ready], failed: [failed]}
+  message: [status.reason]
+  # A cluster that fails never ran the user's program.
+  userFailure: []
+  podsDecide: true
+  workloadContainer: {index: 0}

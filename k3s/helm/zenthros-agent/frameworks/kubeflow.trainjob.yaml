@@ -1,0 +1,18 @@
+# Kubeflow Trainer's TrainJob (pkg/framework/kubeflow runs its contract).
+group: trainer.kubeflow.org
+kind: TrainJob
+resource: trainjobs
+# No pod template: its runtime makes the pods. A job that asks for code,
+# secrets or env in a TrainJob is refused; its pods are found by their
+# owners, Jobs of a JobSet of the TrainJob, which the agent reads.
+podOwners:
+  - {group: jobset.x-k8s.io, resource: jobsets}
+  - {group: batch, resource: jobs}
+status:
+  successWhen: [{type: Complete}]
+  failureWhen: [{type: Failed}]
+  # A TrainJob says it runs by its jobs' counts, not by a condition.
+  active: ["status.jobsStatus[*].active"]
+  # As a PyTorchJob: an image that does not pull ends the job.
+  podsDecide: true
+  workloadContainer: {name: node}
